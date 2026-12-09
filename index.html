@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Mine Vehicle Safety System | SIH Industrial Control Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- Top Caution Hazard Bar -->
+  <div class="hazard-stripe"></div>
+
+  <div class="app-container">
+
+    <!-- ========================================================
+         SYSTEM MODE SWITCHER BAR (DEMO vs LIVE HARDWARE)
+         ======================================================== -->
+    <div class="mode-switcher-bar">
+      <div class="mode-toggle-group">
+        <button class="btn-sys-mode active" id="btnModeDemo">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          1. Demo / Simulation Mode
+        </button>
+        <button class="btn-sys-mode mode-live" id="btnModeLive">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+          2. Live Hardware Mode (ESP32)
+        </button>
+      </div>
+
+      <div class="mode-status-text">
+        <span>CURRENT SYSTEM MODE:</span>
+        <span class="badge-sim-indicator" id="modeStatusBadge">DEMO / SIMULATION MODE</span>
+      </div>
+
+      <div>
+        <button class="btn-voice-tool" id="btnOpenFirebaseModal" title="Configure Firebase Realtime Database URL">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+          Firebase Setup
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================
+         1. HEADER SECTION
+         ======================================================== -->
+    <header class="dashboard-header">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            <circle cx="12" cy="12" r="4"/>
+          </svg>
+        </div>
+        <div class="brand-title">
+          <h1>
+            SMART MINE VEHICLE SAFETY SYSTEM
+            <span class="sih-badge">SIH PROTOTYPE</span>
+          </h1>
+          <p>Underground Vehicle Collision Prevention & Monitoring | Control Room Command</p>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <!-- Sector / Mine Zone -->
+        <div class="meta-pill">
+          <span class="label">Zone / Tunnel:</span>
+          <span class="value" style="color: var(--color-telemetry);">DRIFT 4B // T-02</span>
+        </div>
+
+        <!-- ESP32 Telemetry Link -->
+        <div class="meta-pill" title="Hardware link with ESP32 edge node">
+          <span class="status-indicator status-online" id="headerStatusDot"></span>
+          <div>
+            <div class="label">System Link</div>
+            <div class="value" id="headerStatusText" style="color: var(--color-safe);">ESP32 TELEMETRY ONLINE</div>
+          </div>
+        </div>
+
+        <!-- RF Signal RSSI -->
+        <div class="meta-pill">
+          <span class="label">Mesh RSSI:</span>
+          <span class="value" id="headerRssi">-62 dBm</span>
+        </div>
+
+        <!-- System Clock -->
+        <div class="meta-pill">
+          <span class="label">System Time:</span>
+          <span class="value" id="headerClock">12:10:45</span>
+        </div>
+
+        <!-- Audio Alert Buzzer Toggle (ESP32 Buzzer Simulator) -->
+        <button class="btn-audio" id="btnAudioToggle" title="Toggle audible ESP32 buzzer alarm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <span id="audioStatusText">BUZZER MUTED</span>
+        </button>
+
+        <!-- Visual Buzzer Soundwave Badge -->
+        <div class="meta-pill visual-buzzer-pill" id="visualBuzzerPill" title="Audible & Hardware Buzzer Telemetry (GPIO 25)">
+          <div class="soundwave-bars" id="soundwaveBars">
+            <span class="bar"></span>
+            <span class="bar"></span>
+            <span class="bar"></span>
+            <span class="bar"></span>
+          </div>
+          <div>
+            <div class="label">Buzzer Alert (GPIO 25)</div>
+            <div class="value" id="visualBuzzerStatus" style="color:var(--text-dim);">STANDBY (SILENT)</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================================
+         VOICE ALERT SYSTEM CONTROLS TOOLBAR
+         ======================================================== -->
+    <div class="voice-toolbar">
+      <div class="voice-controls-left">
+        <strong style="color:var(--color-telemetry); text-transform:uppercase; letter-spacing:0.05em; display:flex; align-items:center; gap:6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          Voice Alerts:
+        </strong>
+        <!-- Master ON/OFF Switch -->
+        <button class="btn-voice-tool active" id="btnVoiceToggle" title="Master Voice Alerts Toggle">🔊 VOICE: ON</button>
+        
+        <!-- Filter Modes: All Alerts vs High Risk Only vs Mute -->
+        <div class="voice-mode-group">
+          <button class="btn-voice-tool active" id="btnVoiceFilterAll" data-vmode="ALL" title="Vocalize all traffic and terrain safety announcements">All Alerts</button>
+          <button class="btn-voice-tool" id="btnVoiceFilterCritical" data-vmode="CRITICAL_ONLY" title="Only vocalize critical collision hazards and emergency stops">🚨 High Risk Only</button>
+          <button class="btn-voice-tool" id="btnVoiceFilterMute" data-vmode="MUTED" title="Completely mute all vocal announcements">🔇 Mute All</button>
+        </div>
+
+        <!-- Volume Slider -->
+        <div class="voice-volume-box">
+          <span style="font-size:0.65rem; color:var(--text-dim); text-transform:uppercase;">Vol:</span>
+          <input type="range" id="voiceVolumeSlider" min="0" max="100" value="100" class="custom-range" style="width:75px; accent-color:#06b6d4; cursor:pointer;" title="Adjust speech volume (0-100%)">
+          <span id="voiceVolumeVal" style="font-size:0.68rem; font-family:var(--font-mono); color:#fff; min-width:30px;">100%</span>
+        </div>
+
+        <!-- Instant Silence Button -->
+        <button class="btn-voice-tool btn-voice-silence" id="btnVoiceSilence" title="Instantly silence ongoing vocal speech">⏹️ Silence</button>
+
+        <!-- Test Button -->
+        <button class="btn-voice-tool" id="btnVoiceTest" title="Play test audio prompt">Test Voice</button>
+      </div>
+      <div class="voice-readout">
+        <span>LAST VOICE ANNOUNCEMENT:</span>
+        <span class="highlight" id="lastVoiceText">"Attention control room: Vehicle V-01 safety telemetry active."</span>
+      </div>
+    </div>
+
+    <!-- ========================================================
+         TOP: CRITICAL ALERT & IMMEDIATE SAFETY INSTRUCTION
+         ======================================================== -->
+    <section class="alert-action-strip">
+      
+      <!-- TOP CRITICAL ALERT CARD -->
+      <div class="current-alert-card state-safe" id="currentAlertCard">
+        <div class="alert-content-left">
+          <div class="alert-badge-icon" id="alertBadgeIcon">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="alert-info-text">
+            <div class="alert-category" id="alertCategory">SYSTEM CLEAR</div>
+            <div class="alert-headline" id="alertHeadline">No nearby vehicle detected</div>
+            <div class="alert-detail" id="alertDetail">Continuous forward ultrasonic sweep active. Normal haulage corridor speed permitted.</div>
+          </div>
+        </div>
+
+        <div class="alert-actions-right">
+          <div class="alert-level-badge" id="alertLevelBadge">SAFE</div>
+          <button class="btn-acknowledge" id="btnAcknowledge" title="Acknowledge critical alert">
+            [ ACKNOWLEDGE ALERT ]
+          </button>
+        </div>
+      </div>
+
+      <!-- IMMEDIATE SAFETY INSTRUCTION -->
+      <div class="safety-action-card">
+        <div class="action-header">
+          <span class="action-title">IMMEDIATE DRIVER SAFETY INSTRUCTION</span>
+          <span class="action-target">OLED & HUD LINK #01</span>
+        </div>
+        <div class="action-display-box action-box-clear" id="actionDisplayBox">
+          <div class="action-icon-anim" id="actionIconAnim">🟢</div>
+          <div class="action-text" id="actionText">ALL CLEAR</div>
+        </div>
+        <div class="action-footer" id="actionFooterNote">Maintain standard speed & lane alignment.</div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================
+         MAIN DASHBOARD: LEFT (TELEMETRY) | CENTER (MINE VIEW) | RIGHT (HEALTH)
+         ======================================================== -->
+    <main class="dashboard-grid">
+
+      <!-- ======================================================
+           LEFT: VEHICLE TELEMETRY & MULTI-VEHICLE MATRIX
+           ====================================================== -->
+      <section class="dash-card">
+        <h2 class="card-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="16" height="16" x="4" y="4" rx="2"/>
+            <rect width="6" height="6" x="9" y="9" rx="1"/>
+            <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>
+          </svg>
+          Vehicle Telemetry Core
+        </h2>
+
+        <!-- Monitored Vehicle Profile Banner -->
+        <div class="vehicle-profile-banner">
+          <div class="vehicle-id-badge">
+            <div class="vehicle-avatar">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+                <path d="M15 18H9"/>
+                <path d="M19 18h2a1 1 0 0 0 1-1v-5.28a1 1 0 0 0-.29-.71l-3.41-3.42A1 1 0 0 0 17.59 7H14"/>
+                <circle cx="17" cy="18" r="2"/>
+                <circle cx="7" cy="18" r="2"/>
+              </svg>
+            </div>
+            <div class="vehicle-id-text">
+              <h3>VEHICLE ID: V-01</h3>
+              <span>Monitored Underground Haul Truck</span>
+            </div>
+          </div>
+          <div class="vehicle-status-tag tag-safe" id="vehicleStatusTag">SAFE</div>
+        </div>
+
+        <!-- Radial Distance Gauge -->
+        <div class="distance-gauge-section">
+          <div class="gauge-svg-wrap">
+            <svg class="gauge-svg" viewBox="0 0 200 120">
+              <path class="gauge-bg-arc" d="M 20 100 A 80 80 0 0 1 180 100" />
+              <path class="gauge-fill-arc" id="gaugeFillArc" d="M 20 100 A 80 80 0 0 1 180 100" stroke="#10b981" stroke-dasharray="210 251.3" />
+            </svg>
+            <div class="gauge-center-readout">
+              <span class="gauge-distance-num" id="gaugeDistanceNum">320</span>
+              <span class="gauge-distance-unit">Distance (CM)</span>
+            </div>
+          </div>
+          <div class="gauge-scale-legend">
+            <div class="legend-mark"><span class="legend-dot dot-danger"></span> Danger (&lt;100)</div>
+            <div class="legend-mark"><span class="legend-dot dot-warn"></span> Warning (100-250)</div>
+            <div class="legend-mark"><span class="legend-dot dot-safe"></span> Safe (&gt;250)</div>
+          </div>
+        </div>
+
+        <!-- Dual Front & Rear Distance Strip -->
+        <div class="dual-distance-strip">
+          <div class="dual-dist-card" id="cardFrontDistMini">
+            <div class="dual-dist-header">
+              <span class="dual-dist-title">FRONT SENSOR</span>
+              <span class="dual-dist-sensor">HC-SR04</span>
+            </div>
+            <div class="dual-dist-body">
+              <span class="dual-dist-num" id="valFrontDistMini">320</span>
+              <span class="dual-dist-unit">CM</span>
+            </div>
+            <div class="dual-dist-footer">
+              <span class="badge-table tag-safe" id="statusFrontDistMini">SAFE</span>
+              <span class="dual-dist-target" id="targetFrontMini">V-02 Ahead</span>
+            </div>
+          </div>
+
+          <div class="dual-dist-card" id="cardRearDistMini">
+            <div class="dual-dist-header">
+              <span class="dual-dist-title">REAR SENSOR</span>
+              <span class="dual-dist-sensor">RADAR</span>
+            </div>
+            <div class="dual-dist-body">
+              <span class="dual-dist-num" id="valRearDistMini">350</span>
+              <span class="dual-dist-unit">CM</span>
+            </div>
+            <div class="dual-dist-footer">
+              <span class="badge-table tag-safe" id="statusRearDistMini">SAFE</span>
+              <span class="dual-dist-target" id="targetRearMini">V-03 Behind</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry Metadata List -->
+        <div class="vehicle-stats-list">
+          <div class="v-stat-box">
+            <div class="v-stat-label">Haul Speed</div>
+            <div class="v-stat-val" id="statSpeed">18 km/h</div>
+          </div>
+          <div class="v-stat-box">
+            <div class="v-stat-label">Hazard Bearing</div>
+            <div class="v-stat-val" id="statObstacleBearing">None</div>
+          </div>
+          <div class="v-stat-box">
+            <div class="v-stat-label">Mine Zone</div>
+            <div class="v-stat-val" id="statZone">Drift 4B</div>
+          </div>
+          <div class="v-stat-box">
+            <div class="v-stat-label">Tunnel</div>
+            <div class="v-stat-val" id="statTunnel">T-02</div>
+          </div>
+        </div>
+
+        <!-- MULTI-VEHICLE PROXIMITY MATRIX -->
+        <div class="multi-vehicle-box">
+          <div class="multi-vehicle-header">
+            <span>Surrounding Fleet Proximity</span>
+            <span style="font-size:0.65rem; color:var(--color-telemetry);">4 Sectors Monitored</span>
+          </div>
+          <div class="fleet-grid">
+            <div class="fleet-item-row" id="rowFleetFront">
+              <span style="font-weight:700; color:#fff;">V-02 (FRONT)</span>
+              <span id="fleetFrontDist">320 cm</span>
+              <span id="fleetFrontStatus" class="badge-table tag-safe">SAFE</span>
+              <span style="color:var(--text-dim); text-align:right;">Ahead</span>
+            </div>
+            <div class="fleet-item-row" id="rowFleetRear">
+              <span style="font-weight:700; color:#fff;">V-03 (REAR)</span>
+              <span id="fleetRearDist">350 cm</span>
+              <span id="fleetRearStatus" class="badge-table tag-safe">SAFE</span>
+              <span style="color:var(--text-dim); text-align:right;">Behind</span>
+            </div>
+            <div class="fleet-item-row" id="rowFleetLeft">
+              <span style="font-weight:700; color:#fff;">V-04 (LEFT)</span>
+              <span id="fleetLeftDist">380 cm</span>
+              <span id="fleetLeftStatus" class="badge-table tag-safe">SAFE</span>
+              <span style="color:var(--text-dim); text-align:right;">Bay N</span>
+            </div>
+            <div class="fleet-item-row" id="rowFleetRight">
+              <span style="font-weight:700; color:#fff;">V-05 (RIGHT)</span>
+              <span id="fleetRightDist">400 cm</span>
+              <span id="fleetRightStatus" class="badge-table tag-safe">SAFE</span>
+              <span style="color:var(--text-dim); text-align:right;">Bay S</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ultrasonic HC-SR04 & LDR Raw Sensors -->
+        <div style="margin-top:14px; display:flex; flex-direction:column; gap:10px;">
+          <!-- Ultrasonic -->
+          <div class="v-stat-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="v-stat-label">Ultrasonic Sensor (HC-SR04)</span>
+              <span style="font-size:0.65rem; font-family:var(--font-mono); color:var(--text-dim);">GPIO 5/18</span>
+            </div>
+            <div class="v-stat-val">
+              <span id="sensorDistCm">320</span> cm (<span id="sensorDistM">3.20</span> m)
+            </div>
+            <div style="width:100%; height:5px; background:#1e2638; border-radius:999px; margin-top:6px; overflow:hidden;">
+              <div id="sensorDistBar" style="width:80%; height:100%; background:var(--color-safe); transition:width 0.3s ease;"></div>
+            </div>
+          </div>
+
+          <!-- LDR Optical Sensor & Headlight Controller -->
+          <div class="headlight-controls-box">
+            <div class="headlight-header-row">
+              <span>LDR & Auto-Headlight Controller</span>
+              <div class="headlight-mode-buttons">
+                <button class="btn-hl-mode active" id="btnHlAuto">AUTO</button>
+                <button class="btn-hl-mode" id="btnHlOn">ON</button>
+                <button class="btn-hl-mode" id="btnHlOff">OFF</button>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-family:var(--font-mono); color:#fff; font-weight:700;">
+              <span>LDR: <span id="sensorLdrAdc">620</span> (<span id="sensorLdrLux">303 Lux</span>)</span>
+              <span id="sensorHeadlight" style="color:var(--text-dim);">HEADLIGHT: OFF</span>
+            </div>
+            <div style="font-size:0.68rem; color:var(--color-safe); margin-top:3px;" id="sensorLdrRating">NORMAL LIGHTING</div>
+            <div class="threshold-row">
+              <span>Auto-ON Threshold:</span>
+              <span style="color:#fff; font-family:var(--font-mono);"><span id="valLdrThresh">350</span> ADC</span>
+            </div>
+            <input type="range" class="custom-range" id="sliderLdrThresh" min="50" max="800" value="350">
+          </div>
+
+          <!-- Environment Summary (Left Column Telemetry) -->
+          <div class="v-stat-box" style="border-left: 3px solid var(--color-telemetry);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span class="v-stat-label">Environment Telemetry</span>
+              <span style="font-size:0.62rem; color:var(--text-dim); font-family:var(--font-mono);">SIMULATED</span>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:0.75rem; font-family:var(--font-mono);">
+              <div>
+                <span style="color:var(--text-dim); font-size:0.65rem; display:block;">DUST LEVEL</span>
+                <span id="leftDustVal" style="font-weight:700; color:#fff;">22 mg/m³</span>
+              </div>
+              <div>
+                <span style="color:var(--text-dim); font-size:0.65rem; display:block;">SMOKE LEVEL</span>
+                <span id="leftSmokeVal" style="font-weight:700; color:#fff;">11 ppm</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ======================================================
+           CENTER: 2D UNDERGROUND MINE GALLERY & WAVEFORM CHART
+           ====================================================== -->
+      <section class="dash-card control-room-card">
+        <div class="view-header-tools">
+          <h2 class="card-title" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 12h20M12 2v20M12 12a10 10 0 1 0 10 10"/>
+            </svg>
+            Multi-Vehicle Underground Mine Visualizer
+          </h2>
+          <div class="canvas-transport-bar">
+            <button class="btn-transport active" id="btnPlay" title="Resume dynamic vehicle patrol">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              PLAY
+            </button>
+            <button class="btn-transport" id="btnPause" title="Pause simulation motion">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              PAUSE
+            </button>
+            <button class="btn-transport" id="btnReset" title="Reset all vehicle positions">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              RESET
+            </button>
+            <button class="btn-transport btn-sim-collision" id="btnSimulateCollision" title="Demonstrate dynamic collision approach and automatic avoidance halt">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              SIMULATE COLLISION
+            </button>
+          </div>
+
+          <!-- Traffic Mode Selector (Default: 2-Vehicle Mode) -->
+          <div class="traffic-mode-bar">
+            <button class="btn-traffic-mode active" id="btnModeTwoVehicle" title="Primary 2-vehicle demonstration: V-01 and V-02">🚗 2-VEHICLE (DEFAULT)</button>
+            <button class="btn-traffic-mode" id="btnModeThreeVehicle" title="Add rear trailing vehicle V-03">➕ ADD REAR (V-03)</button>
+            <button class="btn-traffic-mode" id="btnModeFleet" title="Add secondary bypass corridor fleet traffic">🚚 ADD FLEET</button>
+          </div>
+
+          <div class="view-legend-pills">
+            <div class="view-legend-item">
+              <span class="legend-dot" style="background:#f59e0b;"></span> V-01 (Monitored)
+            </div>
+            <div class="view-legend-item">
+              <span class="legend-dot" style="background:#ef4444;"></span> Fleet Vehicles
+            </div>
+            <div class="view-legend-item">
+              <span class="legend-dot" style="background:#38bdf8;"></span> Sonar Cone
+            </div>
+            <div class="view-legend-item">
+              <span class="legend-dot" style="background:#fef08a;"></span> Headlights
+            </div>
+          </div>
+        </div>
+
+        <!-- 2D Canvas Scene -->
+        <div class="canvas-wrapper">
+          <canvas id="mineVisualizerCanvas"></canvas>
+          <div class="canvas-hud-overlay">
+            SECTOR: DRIFT 4B // MULTI-VEHICLE SONAR RADAR
+          </div>
+          <div class="canvas-hud-bottom">
+            RADAR RANGE: 400 CM // LIVE TERRAIN SCAN
+          </div>
+        </div>
+
+        <!-- Real-Time Waveform Strip Chart -->
+        <div style="margin-top: 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.05em;">
+              Live Proximity (Distance) & Light (LDR) Waveform
+            </span>
+            <span style="font-size:0.68rem; font-family:var(--font-mono); color:var(--text-dim);">
+              Rolling 40-Sample Window
+            </span>
+          </div>
+          <div class="chart-canvas-wrapper">
+            <canvas id="telemetryChartCanvas"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ======================================================
+           RIGHT: SYSTEM HEALTH & HARDWARE TWIN
+           ====================================================== -->
+      <section class="dash-card grid-column-right">
+        <h2 class="card-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+          System Health & Hardware Twin
+        </h2>
+
+        <div class="sensor-cards-container">
+
+          <!-- ESP32 Connection Lost Alert Banner (Failsafe) -->
+          <div class="health-banner-lost" id="esp32ConnectionLostBanner" style="display:none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <div>
+              <strong>ESP32 CONNECTION LOST</strong>
+              <div style="font-size:0.68rem; font-weight:normal;">Preserving last cached telemetry. Last seen: <span id="lastSyncTimeLost">--:--:--</span></div>
+            </div>
+          </div>
+
+          <!-- SYSTEM HEALTH STATUS NODES -->
+          <div class="system-health-panel">
+            <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px; display:flex; justify-content:space-between;">
+              <span>Subsystem Status</span>
+              <span style="font-size:0.65rem; color:var(--color-telemetry);">Watchdog Active</span>
+            </div>
+            <div class="health-nodes-grid">
+              <div class="health-node-item">
+                <span class="node-k">ESP32 Core</span>
+                <span class="node-v node-active" id="healthEsp32">CONNECTED</span>
+              </div>
+              <div class="health-node-item">
+                <span class="node-k">Wi-Fi Link</span>
+                <span class="node-v node-active" id="healthWifi">CONNECTED</span>
+              </div>
+              <div class="health-node-item">
+                <span class="node-k">Internet</span>
+                <span class="node-v node-active" id="healthInternet">ONLINE</span>
+              </div>
+              <div class="health-node-item">
+                <span class="node-k">Ultrasonic</span>
+                <span class="node-v node-active" id="healthUltrasonic">ACTIVE</span>
+              </div>
+              <div class="health-node-item">
+                <span class="node-k">LDR Sensor</span>
+                <span class="node-v node-active" id="healthLdr">ACTIVE</span>
+              </div>
+              <div class="health-node-item">
+                <span class="node-k">OLED Screen</span>
+                <span class="node-v node-active" id="healthOled">ACTIVE</span>
+              </div>
+              <div class="health-node-item">
+                <span class="node-k">Buzzer PWM</span>
+                <span class="node-v node-active" id="healthBuzzer">ACTIVE</span>
+              </div>
+              <div class="health-node-item">
+                <span class="node-k">Status LEDs</span>
+                <span class="node-v node-active" id="healthLed">ACTIVE</span>
+              </div>
+            </div>
+            <div style="font-size:0.68rem; color:var(--text-dim); margin-top:8px; display:flex; justify-content:space-between;">
+              <span>Last Data Received:</span>
+              <span id="lastSyncTime" style="font-family:var(--font-mono); color:#fff; font-weight:700;">Just now</span>
+            </div>
+            <div style="font-size:0.65rem; color:var(--text-dim); margin-top:4px; font-style:italic;">
+              *Vehicle-side OLED, buzzer and LEDs continue autonomous local safety protection even if network is lost.
+            </div>
+          </div>
+
+          <!-- PHYSICAL LED INDICATORS TWIN -->
+          <div class="led-indicators-box">
+            <div class="led-strip-header">
+              <span>Physical Hardware LEDs</span>
+              <span style="font-size:0.62rem; color:var(--text-dim);">GPIO 12, 13, 14, 27</span>
+            </div>
+            <div class="led-grid-row">
+              <div class="led-diode-card">
+                <div class="led-lens active-green" id="ledGreen"></div>
+                <span>GREEN (SAFE)</span>
+              </div>
+              <div class="led-diode-card">
+                <div class="led-lens" id="ledYellow"></div>
+                <span>YELLOW (WARN)</span>
+              </div>
+              <div class="led-diode-card">
+                <div class="led-lens" id="ledRed"></div>
+                <span>RED (STOP)</span>
+              </div>
+              <div class="led-diode-card">
+                <div class="led-lens" id="ledHeadlight"></div>
+                <span>HEADLIGHT</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- DRIVER OLED 128x64 DISPLAY EMULATOR -->
+          <div class="oled-emulator-box">
+            <div class="oled-bezel">
+              <div class="oled-screen">
+                <div class="oled-line-1">
+                  <span>V-01 MINE SAFE</span>
+                  <span id="oledStatusText">ST: SAFE</span>
+                </div>
+                <div class="oled-line-action" id="oledActionText">ALL CLEAR</div>
+                <div class="oled-line-dist" id="oledDistText">DIST: 320 cm</div>
+                <div class="oled-line-footer">
+                  <span id="oledLightText">LDR: 620</span>
+                  <span>ESP32 BT-ON</span>
+                </div>
+              </div>
+            </div>
+            <div style="font-size:0.65rem; color:var(--text-dim); text-align:center; margin-top:4px; font-family:var(--font-mono);">
+              ESP32 SSD1306 OLED Micro-Display Twin (In-Cab)
+            </div>
+          </div>
+
+          <!-- INTERACTIVE SIH DEMO PRESETS & SLIDERS -->
+          <div style="background:#0d121c; border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--text-muted);">
+                SIH Demonstration Presets
+              </span>
+              <span id="simPhaseBadge" style="font-size:0.65rem; font-family:var(--font-mono); color:var(--color-telemetry);">
+                AUTO PATROL ACTIVE
+              </span>
+            </div>
+
+            <!-- Simulation Transport Controls -->
+            <div class="transport-controls-row">
+              <button class="btn-transport active" id="btnPresetPlay" title="Resume vehicle patrol">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                PLAY
+              </button>
+              <button class="btn-transport" id="btnPresetPause" title="Pause simulation motion">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                PAUSE
+              </button>
+              <button class="btn-transport" id="btnPresetReset" title="Reset all vehicle positions">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                RESET
+              </button>
+              <button class="btn-transport btn-sim-collision" id="btnPresetSimulateCollision" title="Run controlled collision approach demonstration">
+                💥 SIMULATE COLLISION
+              </button>
+            </div>
+
+            <div style="display:flex; gap:6px; margin-bottom:8px;">
+              <button class="btn-voice-tool active" id="btnSimCycle" style="flex:1; justify-content:center;">Auto Cycle</button>
+              <button class="btn-voice-tool" id="btnSimManual" style="flex:1; justify-content:center;">Manual Sliders</button>
+            </div>
+
+            <!-- Quick Trigger Preset Buttons -->
+            <div class="preset-button-grid">
+              <!-- Full 8-Stage Automated Mine Safety Demo Button -->
+              <button class="btn-preset btn-preset-full" id="btnPresetFullDemo" data-preset="FULL_SAFETY_DEMO" style="grid-column: span 2; background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.22)); border: 1.5px solid #0ea5e9; box-shadow: 0 0 14px rgba(14, 165, 233, 0.35); padding: 9px 8px;">
+                <span style="color:#38bdf8; font-weight:800; font-size:0.78rem; letter-spacing:0.04em;">🎬 ▶ FULL MINE SAFETY DEMO (8-STAGE)</span>
+                <small style="color:#bae6fd;">Auto Sequence: Clear → Front Stop → Clear → Pothole → Turn → Smoke → Safe</small>
+              </button>
+
+              <!-- Featured Collision Demonstration Hero Button -->
+              <button class="btn-preset btn-preset-collision" id="btnSimulateCollisionHero" data-preset="SIMULATE_COLLISION" style="grid-column: span 2; background: linear-gradient(135deg, rgba(239, 68, 68, 0.28), rgba(245, 158, 11, 0.2)); border: 1.5px solid #ef4444; box-shadow: 0 0 14px rgba(239, 68, 68, 0.35); padding: 9px 8px;">
+                <span style="color:#ff6b6b; font-weight:800; font-size:0.78rem; letter-spacing:0.04em;">💥 FRONT VEHICLE RUSH &amp; EMERGENCY BRAKE DEMO</span>
+                <small style="color:#fecaca;">V-02 Rushes Ahead (320→45cm) → Critical Collision Alert → Car Emergency Stop (0 km/h)</small>
+              </button>
+
+              <button class="btn-preset preset-safe" data-preset="SAFE_PATROL">
+                <span>🟢 Safe Patrol</span>
+                <small>&gt; 280 cm (Clear)</small>
+              </button>
+              <button class="btn-preset preset-danger" data-preset="FRONT_APPROACH">
+                <span>🔴 Front Vehicle Rush</span>
+                <small>Rushes In → Car Stops!</small>
+              </button>
+              <button class="btn-preset preset-warn" data-preset="REAR_APPROACH">
+                <span>🟡 Rear Approach</span>
+                <small>V-03 Closes In</small>
+              </button>
+              <button class="btn-preset preset-danger" data-preset="MULTI_VEHICLE">
+                <span>⚠️ Multi-Conflict</span>
+                <small>Front + Rear</small>
+              </button>
+              <button class="btn-preset preset-warn" data-preset="POTHOLE_ALERT">
+                <span>🕳️ Pothole</span>
+                <small>Slow to 8 km/h</small>
+              </button>
+              <button class="btn-preset preset-warn" data-preset="TURNING_SCENARIO">
+                <span>🔄 Road Turn</span>
+                <small>Left Curve Ahead</small>
+              </button>
+              <button class="btn-preset preset-warn" data-preset="DARK_SHAFT">
+                <span>💡 Dark Shaft</span>
+                <small>Headlights Auto ON</small>
+              </button>
+              <button class="btn-preset preset-danger" data-preset="SIMULATE_SMOKE">
+                <span>🌫️ Smoke / Dust</span>
+                <small>Low Visibility</small>
+              </button>
+              <button class="btn-preset preset-danger" data-preset="VALLEY_DROP_OFF">
+                <span>⛔ Valley Drop</span>
+                <small>STOP Alert</small>
+              </button>
+              <button class="btn-preset preset-danger" data-preset="ESP32_DISCONNECT">
+                <span>🔌 Disconnect</span>
+                <small>Test Failsafe</small>
+              </button>
+            </div>
+
+            <!-- Sliders -->
+            <div class="slider-control-group">
+              <div class="slider-row">
+                <div class="slider-labels">
+                  <span>Manual Distance Override:</span>
+                  <span class="val-badge" id="valSliderDistance">320 cm</span>
+                </div>
+                <input type="range" class="custom-range" id="sliderDistance" min="15" max="400" value="320">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-labels">
+                  <span>LDR Light Sensor:</span>
+                  <span class="val-badge" id="valSliderLdr">620</span>
+                </div>
+                <input type="range" class="custom-range" id="sliderLdr" min="20" max="1023" value="620">
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ========================================================
+         BOTTOM: HAZARDS, ENVIRONMENT, DAILY STATS & ALERT HISTORY
+         ======================================================== -->
+
+    <!-- DAILY STATISTICS COUNTER ROW -->
+    <section>
+      <div class="stats-tiles-row">
+        <div class="stat-tile">
+          <div class="num" id="statTotalAlerts">14</div>
+          <div class="title">Total Alerts</div>
+        </div>
+        <div class="stat-tile">
+          <div class="num" style="color:var(--color-warn);" id="statWarnings">9</div>
+          <div class="title">Warnings</div>
+        </div>
+        <div class="stat-tile">
+          <div class="num" style="color:var(--color-danger);" id="statCritical">5</div>
+          <div class="title">Critical Alerts</div>
+        </div>
+        <div class="stat-tile">
+          <div class="num" style="color:var(--color-telemetry);" id="statVehicles">4</div>
+          <div class="title">Vehicles Tracked</div>
+        </div>
+        <div class="stat-tile">
+          <div class="num" id="statPotholes">2</div>
+          <div class="title">Potholes</div>
+        </div>
+        <div class="stat-tile">
+          <div class="num" id="statObstacles">3</div>
+          <div class="title">Obstacles</div>
+        </div>
+        <div class="stat-tile">
+          <div class="num" id="statLowLight">6</div>
+          <div class="title">Low-Light Events</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         UNDERGROUND GPS / MINE POSITIONING & SECTOR MAP
+         ======================================================== -->
+    <section class="dash-card gps-map-card" style="margin-bottom:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <h2 class="card-title" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          Underground Mine Positioning &amp; Sector Map (Simulated UWB / CAD)
+        </h2>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="badge-table tag-safe" style="font-size:0.68rem; padding:3px 8px;">UWB / INS DEAD-RECKONING ACTIVE</span>
+          <span style="font-size:0.65rem; background:rgba(6, 182, 212, 0.15); color:var(--color-telemetry); padding:2px 7px; border-radius:4px; font-weight:700; border:1px solid rgba(6, 182, 212, 0.3);">
+            CAD SURVEY LEVEL -350m // DRIFT 4B
+          </span>
+        </div>
+      </div>
+
+      <div class="gps-map-container">
+        <div class="gps-canvas-wrap">
+          <canvas id="mineGpsCanvas" style="width:100%; height:230px; display:block; border-radius:6px; background:#080d16; border:1px solid #1e293b;"></canvas>
+        </div>
+        <div class="gps-telemetry-sidebar">
+          <div class="gps-stat-item">
+            <span class="gps-stat-lbl">Mine Coordinates:</span>
+            <span class="gps-stat-val" id="gpsValPos">X: 482m, Y: -120m</span>
+          </div>
+          <div class="gps-stat-item">
+            <span class="gps-stat-lbl">Sector / Gallery:</span>
+            <span class="gps-stat-val" id="gpsValSector">Drift 4B // Haulage Face</span>
+          </div>
+          <div class="gps-stat-item">
+            <span class="gps-stat-lbl">Active Tunnel:</span>
+            <span class="gps-stat-val" id="gpsValTunnel">Tunnel T-02 (Level -350m)</span>
+          </div>
+          <div class="gps-stat-item">
+            <span class="gps-stat-lbl">Vehicle Heading:</span>
+            <span class="gps-stat-val" id="gpsValHeading">092° (EASTBOUND)</span>
+          </div>
+          <div class="gps-stat-item">
+            <span class="gps-stat-lbl">Ground Haul Speed:</span>
+            <span class="gps-stat-val" id="gpsValSpeed">18 km/h</span>
+          </div>
+          <div class="gps-stat-item">
+            <span class="gps-stat-lbl">Destination Distance:</span>
+            <span class="gps-stat-val" id="gpsValDest" style="color:#34d399;">268m [Face #12]</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom-grid-quad">
+
+      <!-- ROAD & TERRAIN HAZARDS MONITORING -->
+      <div class="dash-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 class="card-title" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 22 22 22 12 2"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            Road & Terrain Hazard Monitoring
+          </h2>
+          <span style="font-size:0.65rem; background:rgba(245, 158, 11, 0.15); color:var(--color-warn); padding:2px 7px; border-radius:4px; font-weight:700; border:1px solid rgba(245, 158, 11, 0.3);">
+            SIMULATED // FUTURE SENSOR READY: IMU MPU6050, ToF
+          </span>
+        </div>
+
+        <div class="hazard-table-wrapper">
+          <table class="hazard-table">
+            <thead>
+              <tr>
+                <th>Hazard Type</th>
+                <th>Status</th>
+                <th>Severity</th>
+                <th>Recommended Driver Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:#fff; font-weight:700;">🕳️ Pothole</td>
+                <td>Road Bedrock</td>
+                <td id="hazardPotholeStatus"><span class="badge-table tag-safe">CLEAR</span></td>
+                <td id="hazardPotholeAction" style="font-weight:700;">NONE</td>
+              </tr>
+              <tr>
+                <td style="color:#fff; font-weight:700;">〰️ Uneven Road</td>
+                <td>Gallery Floor</td>
+                <td><span class="badge-table tag-safe">NORMAL</span></td>
+                <td style="color:var(--text-dim); font-weight:700;">NONE</td>
+              </tr>
+              <tr>
+                <td style="color:#fff; font-weight:700;">⚠️ Road Edge</td>
+                <td>Drift Verge</td>
+                <td id="hazardEdgeStatus"><span class="badge-table tag-safe">CLEAR</span></td>
+                <td id="hazardEdgeAction" style="font-weight:700;">NONE</td>
+              </tr>
+              <tr>
+                <td style="color:#fff; font-weight:700;">⛔ Valley / Drop-Off</td>
+                <td>Shaft Perimeter</td>
+                <td id="hazardValleyStatus"><span class="badge-table tag-safe">CLEAR</span></td>
+                <td id="hazardValleyAction" style="font-weight:700;">NONE</td>
+              </tr>
+              <tr>
+                <td style="color:#fff; font-weight:700;">🪨 Obstacle / Boulder</td>
+                <td>Forward Drift</td>
+                <td id="hazardObstacleStatus"><span class="badge-table tag-safe">CLEAR</span></td>
+                <td id="hazardObstacleAction" style="font-weight:700;">NONE</td>
+              </tr>
+              <tr>
+                <td style="color:#fff; font-weight:700;">🔄 Road Curvature / Turn</td>
+                <td>Forward Drift</td>
+                <td id="hazardTurnStatus"><span class="badge-table tag-safe">STRAIGHT</span></td>
+                <td id="hazardTurnAction" style="font-weight:700;">MAINTAIN COURSE</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ENVIRONMENTAL MONITORING -->
+      <div class="dash-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 class="card-title" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Environmental Monitoring
+          </h2>
+          <span style="font-size:0.65rem; background:rgba(6, 182, 212, 0.15); color:var(--color-telemetry); padding:2px 7px; border-radius:4px; font-weight:700; border:1px solid rgba(6, 182, 212, 0.3);">
+            SIMULATED // FUTURE SENSOR READY: DHT22, MQ-2, PM2.5
+          </span>
+        </div>
+
+        <div class="env-grid">
+          <!-- Dust -->
+          <div class="env-widget">
+            <div class="env-widget-header">
+              <span>Dust Level</span>
+              <span id="envDustBadge" class="env-status-badge tag-safe">NORMAL</span>
+            </div>
+            <div class="env-widget-val" id="envDustVal">22 mg/m³</div>
+            <div style="font-size:0.65rem; color:var(--text-dim);">Safe limit: &lt;40 mg/m³</div>
+          </div>
+
+          <!-- Smoke -->
+          <div class="env-widget">
+            <div class="env-widget-header">
+              <span>Smoke Level</span>
+              <span id="envSmokeBadge" class="env-status-badge tag-safe">NORMAL</span>
+            </div>
+            <div class="env-widget-val" id="envSmokeVal">11 ppm</div>
+            <div style="font-size:0.65rem; color:var(--text-dim);">Safe limit: &lt;25 ppm</div>
+          </div>
+
+          <!-- Visibility -->
+          <div class="env-widget">
+            <div class="env-widget-header">
+              <span>Air Visibility</span>
+              <span id="envVisBadge" class="env-status-badge tag-safe">CLEAR</span>
+            </div>
+            <div class="env-widget-val" id="envVisVal" style="color:var(--color-telemetry);">92 %</div>
+            <div style="font-size:0.65rem; color:var(--text-dim);" id="envVisSub">Tunnel Optics Normal</div>
+          </div>
+
+          <!-- Ventilation -->
+          <div class="env-widget">
+            <div class="env-widget-header">
+              <span>Mine Ventilation</span>
+              <span id="envVentBadge" class="env-status-badge tag-safe">NORMAL</span>
+            </div>
+            <div class="env-widget-val" id="envVentVal" style="color:#34d399;">ACTIVE</div>
+            <div style="font-size:0.65rem; color:var(--text-dim);" id="envVentSub">Main Fan Shaft #3</div>
+          </div>
+
+          <!-- Temperature -->
+          <div class="env-widget">
+            <div class="env-widget-header">
+              <span>Temperature</span>
+              <span class="env-status-badge tag-safe">OPTIMAL</span>
+            </div>
+            <div class="env-widget-val" id="envTempVal">28.6 °C</div>
+            <div style="font-size:0.65rem; color:var(--text-dim);">Mine rating: 22-34 °C</div>
+          </div>
+
+          <!-- Humidity -->
+          <div class="env-widget">
+            <div class="env-widget-header">
+              <span>Humidity</span>
+              <span class="env-status-badge tag-safe">STABLE</span>
+            </div>
+            <div class="env-widget-val" id="envHumidityVal">58 %</div>
+            <div style="font-size:0.65rem; color:var(--text-dim);">Relative: 40-75 %</div>
+          </div>
+        </div>
+
+        <!-- Dust, Smoke & Ventilation Simulation Controls -->
+        <div class="env-sim-controls" style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:8px;">
+            Atmospheric &amp; Mine Ventilation Controls:
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:8px;">
+            <!-- Dust Control -->
+            <div class="env-controls-group">
+              <span class="env-ctrl-lbl">Mine Dust:</span>
+              <div style="display:flex; gap:4px;">
+                <button class="btn-env-opt active" id="btnDustLow" data-dust="LOW">Low</button>
+                <button class="btn-env-opt" id="btnDustMed" data-dust="MEDIUM">Med</button>
+                <button class="btn-env-opt" id="btnDustHigh" data-dust="HIGH">High</button>
+              </div>
+            </div>
+
+            <!-- Smoke Control -->
+            <div class="env-controls-group">
+              <span class="env-ctrl-lbl">Tunnel Smoke:</span>
+              <div style="display:flex; gap:4px;">
+                <button class="btn-env-opt active" id="btnSmokeClear" data-smoke="CLEAR">Clear</button>
+                <button class="btn-env-opt" id="btnSmokeMod" data-smoke="MODERATE">Mod</button>
+                <button class="btn-env-opt" id="btnSmokeHeavy" data-smoke="HEAVY">Heavy</button>
+              </div>
+            </div>
+
+            <!-- Ventilation Control -->
+            <div class="env-controls-group">
+              <span class="env-ctrl-lbl">Ventilation:</span>
+              <div style="display:flex; gap:4px;">
+                <button class="btn-env-opt active" id="btnVentNormal">Normal</button>
+                <button class="btn-env-opt" id="btnVentReduced">Reduced</button>
+              </div>
+            </div>
+
+            <!-- Quick Trigger -->
+            <div class="env-controls-group">
+              <span class="env-ctrl-lbl">Quick Test:</span>
+              <button class="btn-env-opt" id="btnSimulateSmoke" style="width:100%; color:#f59e0b; border-color:rgba(245,158,11,0.4);">
+                💨 Smoke Event
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ALERT HISTORY & BLACKBOX LOG TABLE -->
+    <section class="dash-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+        <h2 class="card-title" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          Alert History & Blackbox Event Log
+        </h2>
+
+        <div style="display:flex; align-items:center; gap:10px;">
+          <!-- Filter Buttons -->
+          <div class="history-filters">
+            <button class="btn-filter active" data-filter="ALL">ALL</button>
+            <button class="btn-filter" data-filter="SAFE">SAFE</button>
+            <button class="btn-filter" data-filter="WARNING">WARN</button>
+            <button class="btn-filter" data-filter="CRITICAL">CRITICAL</button>
+            <button class="btn-filter" data-filter="ACKNOWLEDGED">ACK</button>
+          </div>
+
+          <!-- CSV & Clear -->
+          <div class="history-actions">
+            <button class="btn-action-small" id="btnExportCsv" title="Export to CSV">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export CSV
+            </button>
+            <button class="btn-action-small" id="btnClearLogs" title="Clear log entries">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="history-table-wrapper">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Vehicle</th>
+              <th>Alert Headline</th>
+              <th>Distance</th>
+              <th>Severity</th>
+              <th>Action Instructed</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <!-- Populated dynamically by app.js -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ADVISORY SAFETY DISCLAIMER BANNER -->
+    <div class="advisory-disclaimer-banner">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <div>
+        <strong>SIH ADVISORY PROTOTYPE NOTICE:</strong>
+        <span> This system is an in-cab driver assistance & control room situational monitoring solution. Safety actions (STOP, MOVE LEFT, MOVE RIGHT) are advisory guidance delivered to the operator via OLED, HUD, buzzer, and voice alerts. Autonomous mechanical vehicle braking requires direct integration with vehicle-specific CAN bus / ECU pneumatic actuators.</span>
+      </div>
+    </div>
+
+    <!-- Footer Information -->
+    <footer class="dashboard-footer">
+      <div>
+        <strong>Smart Mine Vehicle Safety System (SMVSS)</strong> — Engineered for Smart India Hackathon (SIH) Prototype Presentation.
+      </div>
+      <div class="footer-tech-tags">
+        <span class="footer-tag">ESP32 Core</span>
+        <span class="footer-tag">HC-SR04 Proximity</span>
+        <span class="footer-tag">LDR Optical</span>
+        <span class="footer-tag">SSD1306 OLED</span>
+        <span class="footer-tag">Web Audio Synthesizer</span>
+        <span class="footer-tag">Web Speech TTS</span>
+        <span class="footer-tag">Firebase Ready</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- FIREBASE SETUP MODAL -->
+  <div class="modal-overlay hidden" id="firebaseModal">
+    <div class="modal-card">
+      <h3>Firebase Realtime Database Setup</h3>
+      <p>Enter your Firebase Realtime Database URL to enable live streaming from your physical ESP32 prototype.</p>
+      
+      <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;">
+        Database URL (e.g. https://your-mine-safety-default-rtdb.firebaseio.com):
+      </label>
+      <input type="text" class="modal-input" id="inputFirebaseUrl" placeholder="https://your-project.firebaseio.com">
+      
+      <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:16px;">
+        *ESP32 will write telemetry to <code>/vehicles/V-01</code>. The dashboard reads this node in real-time.
+      </div>
+
+      <div class="modal-buttons">
+        <button class="btn-voice-tool" id="btnCloseFirebaseModal">Cancel</button>
+        <button class="btn-voice-tool active" id="btnSaveFirebaseConfig">Connect & Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/audio.js"></script>
+  <script src="js/voice-alert.js"></script>
+  <script src="js/mine-map.js"></script>
+  <script src="js/canvas-view.js"></script>
+  <script src="js/telemetry-chart.js"></script>
+  <script src="js/firebase-adapter.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
