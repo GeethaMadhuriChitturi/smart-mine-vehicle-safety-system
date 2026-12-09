@@ -967,8 +967,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const lux = Math.round((ldr / 1023) * 500);
     sensorLdrLux.textContent = `${lux} Lux`;
     const ldrPct = Math.min(100, Math.round((ldr / 1023) * 100));
+    if (!sensorLdrBar || !sensorLdrRating) return;
     sensorLdrBar.style.width = `${ldrPct}%`;
-
+  
     if (ldr < 150) {
       sensorLdrRating.textContent = 'CRITICAL DARKNESS';
       sensorLdrRating.style.color = '#ef4444';
